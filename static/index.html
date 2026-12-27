@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Recruiter Dashboard (Synthetic Data)</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px system-ui,sans-serif;background:#f4f7fc;color:#0b1333}
+header{background:#0b1333;color:#fff;padding:14px 24px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+h1{font-size:18px;margin:0}main{max-width:1100px;margin:auto;padding:20px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.card,.panel{background:#fff;border:1px solid #e1e7f0;border-radius:10px;padding:14px}
+.card{cursor:pointer;text-align:left;font:inherit}.card b{display:block;font-size:28px}.card.on{border:2px solid #2563eb}
+.bar{display:flex;gap:10px;margin:16px 0;flex-wrap:wrap}select,input,button{font:inherit;padding:7px 10px;border:1px solid #c9d3e3;border-radius:7px;background:#fff}
+.layout{display:grid;grid-template-columns:2fr 1fr;gap:14px;align-items:start}
+table{width:100%;border-collapse:collapse}th,td{padding:8px;border-bottom:1px solid #e8edf5;text-align:left}
+tbody tr{cursor:pointer}tbody tr:hover,tr.on{background:#eaf1ff}
+.tag{padding:2px 9px;border-radius:99px;font-size:12px}.pending{background:#fff1cc}.open{background:#d9ecff}.closed{background:#e4e7ec}
+.wrap{overflow-x:auto}button.act{background:#0b1333;color:#fff;margin:4px 6px 0 0;cursor:pointer}button:disabled{opacity:.4;cursor:not-allowed}
+#msg{min-height:20px;margin-top:10px;color:#b42318}
+@media(max-width:760px){.cards{grid-template-columns:1fr 1fr}.layout{grid-template-columns:1fr}}
+</style></head><body>
+<header><h1>Recruiter Dashboard &middot; Synthetic practice data</h1>
+<label>Acting as <select id="actor"><option value="recruiter">recruiter</option><option value="viewer">viewer</option></select></label></header>
+<main>
+<div class="cards" id="cards"></div>
+<div class="bar">
+<input id="q" placeholder="Search application ID" aria-label="Search application ID">
+<select id="role" aria-label="Role"><option value="">All roles</option><option>owner</option><option>agent</option><option>requester</option></select>
+<select id="reviewer_role" aria-label="Reviewer role"><option value="">All reviewer roles</option><option>recruiter</option><option>viewer</option></select>
+<button id="reset">Reset</button></div>
+<div class="layout">
+<div class="panel wrap"><div id="count"></div><table><thead><tr><th>Application</th><th>Role</th><th>Status</th><th>Submitted</th><th>Reviewer</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="panel"><h3>Review screen</h3><div id="review">Select an application.</div><div id="msg" role="status"></div></div>
+</div></main>
+<script>
+const $=id=>document.getElementById(id);
+const NEXT={pending:["open","closed"],open:["closed"],closed:[]};
+let status="",selected=null,rows=[];
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
+async function api(path,opt){const r=await fetch(path,opt),d=await r.json();if(!r.ok)throw Error(d.error);return d}
+async function load(){
+  const p=new URLSearchParams({status,role:$("role").value,reviewer_role:$("reviewer_role").value,q:$("q").value.trim()});
+  const [s,list]=await Promise.all([api("/api/stats"),api("/api/applications?"+p)]);rows=list;
+  $("cards").replaceChildren(...[["","All",s.total],["pending","Pending",s.pending],["open","Open",s.open],["closed","Closed",s.closed]].map(([v,label,n])=>{
+    const b=el("button",label,"card"+(status===v?" on":""));b.append(el("b",n));b.onclick=()=>{status=v;load()};return b}));
+  $("count").textContent=rows.length?`${rows.length} application(s)`:"No applications match these filters.";
+  $("rows").replaceChildren(...rows.map(r=>{const tr=el("tr",undefined,r.application_id===selected?"on":"");tr.tabIndex=0;
+    const tag=el("td");tag.append(el("span",r.status,"tag "+r.status));
+    tr.append(el("td",r.application_id),el("td",r.role),tag,el("td",r.submitted_date),el("td",r.reviewer_role));
+    tr.onclick=()=>pick(r.application_id);tr.onkeydown=e=>{if(e.key==="Enter")pick(r.application_id)};return tr}));
+}
+async function pick(id){selected=id;$("msg").textContent="";await review();load()}
+async function review(){
+  if(!selected)return;
+  const r=await api("/api/applications/"+selected),box=$("review");
+  box.replaceChildren(...Object.entries(r).map(([k,v])=>{const p=el("p");p.append(el("strong",k+": "),v);return p}));
+  if(!NEXT[r.status].length)box.append(el("p","Closed: no further actions."));
+  for(const s of NEXT[r.status]){const b=el("button","Mark "+s,"act");b.disabled=$("actor").value!=="recruiter";b.onclick=()=>change(s);box.append(b)}
+  if($("actor").value!=="recruiter")box.append(el("p","Viewers have read-only access."));
+}
+async function change(s){
+  try{await api(`/api/applications/${selected}/status`,{method:"PATCH",headers:{"Content-Type":"application/json","X-Reviewer-Role":$("actor").value},body:JSON.stringify({status:s})});$("msg").textContent=""}
+  catch(e){$("msg").textContent=e.message}
+  await review();load();
+}
+$("actor").onchange=review;$("role").onchange=load;$("reviewer_role").onchange=load;$("q").oninput=load;
+$("reset").onclick=()=>{status="";$("q").value=$("role").value=$("reviewer_role").value="";load()};
+load();
+</script></body></html>

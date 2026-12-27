@@ -1,0 +1,13 @@
+test_bad_filter_and_unknown_id (__main__.ApiTests.test_bad_filter_and_unknown_id) ... ok
+test_closed_cannot_reopen (__main__.ApiTests.test_closed_cannot_reopen) ... ok
+test_duplicate_id (__main__.ApiTests.test_duplicate_id) ... ok
+test_empty_body (__main__.ApiTests.test_empty_body) ... ok
+test_missing_field (__main__.ApiTests.test_missing_field) ... ok
+test_normal_filter_counts (__main__.ApiTests.test_normal_filter_counts) ... ok
+test_normal_recruiter_update (__main__.ApiTests.test_normal_recruiter_update) ... ok
+test_viewer_forbidden (__main__.ApiTests.test_viewer_forbidden) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 3.533s
+
+OK

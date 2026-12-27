@@ -1,0 +1,4 @@
+test_id,test_case,expected,observed,pass_fail,evidence
+T01,Normal input,Pending filter shows 10 of 24 rows,10 rows shown,PASS,evidence/T01-pending-filter.png
+T02,Missing or empty input,Empty search shows a message; POST {} returns 400,"Message shown; HTTP 400 {""error"": ""missing or empty field(s): application_id, role, status, submitted_date, reviewer_role""}",PASS,evidence/T02-empty-result.png
+T03,Constraint violation,"Viewer cannot change status (buttons disabled, HTTP 403)","Buttons disabled; HTTP 403 {""error"": ""only a recruiter can change status""}",PASS,evidence/T03-viewer-blocked.png
